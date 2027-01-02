@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<script>try { if (location.hash === "#masa") sessionStorage.setItem("masa", "1"); } catch (e) {}</script>
+<base href="https://ozioz.github.io/pasaj-telefoncusu-beta/"> <!-- ajanla.com serves only this page; every file comes from GitHub, also there -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kepenk Beta">
+<title>Kepenk Beta</title>
+<style>
+html, body { margin: 0; height: 100%; background: #131619; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+canvas { display: block; outline: none; touch-action: none; }
+#land, #turn { position: fixed; inset: 0; background: #131619; color: #f3ead7; font: 600 19px/1.45 system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; box-sizing: border-box; }
+#turn { display: none; z-index: 5; }
+h1 { margin: 0; font-size: 34px; }
+#go { min-width: 220px; min-height: 58px; border: 0; border-radius: 16px; background: #dba843; color: #1b2422; font: 700 20px system-ui, sans-serif; }
+#go:disabled { opacity: .6; }
+.small { font-size: 15px; font-weight: 500; opacity: .85; margin: 0; max-width: 420px; }
+#apk, #home { display: none; }
+#apk { color: #dba843; }
+#bad { display: none; position: fixed; inset: 0; z-index: 9; background: #5b1f1c; color: #fff; font: 600 20px/1.4 system-ui, sans-serif; padding: 28px; box-sizing: border-box; overflow: auto; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+#fb { display: none; position: fixed; inset: 0; z-index: 8; background: rgba(6, 20, 21, .88); align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; font: 500 16px/1.4 system-ui, sans-serif; }
+#fbbox { background: #f3ead7; color: #1b2422; border-radius: 16px; padding: 16px; width: 100%; max-width: 420px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+#fbtext { white-space: pre-wrap; text-align: left; user-select: text; -webkit-user-select: text; margin: 0; }
+#fbbox a, #fbbox button { display: block; box-sizing: border-box; width: 100%; min-height: 44px; border: 0; border-radius: 12px; font: 700 17px/44px system-ui, sans-serif; text-decoration: none; background: #ddd1b5; color: #1b2422; }
+#fbbox a { background: #dba843; }
+#safe { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="pasaj-0.16.0-b3.icon.png" />
+<link rel="apple-touch-icon" href="pasaj-0.16.0-b3.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="land">
+	<h1>Kepenk Beta</h1>
+	<p class="small">İlk açılış yaklaşık 55 MB indirir, Wi-Fi önerilir.</p>
+	<button id="go" disabled>Yükleniyor</button>
+	<div id="note" role="status" class="small"></div>
+	<a id="apk" class="small" href="pasaj-telefoncusu-beta.apk" download>Android uygulamasını indir</a>
+	<p id="home" class="small">Ana ekrana eklemek için: Paylaş, Ana Ekrana Ekle.</p>
+</div>
+<div id="turn">Telefonu yan çevir</div>
+<div id="fb" role="dialog" aria-label="Görüş yaz"><div id="fbbox">
+	<p id="fbtext"></p>
+	<a id="fbwa" target="_blank" rel="noopener noreferrer" href="https://wa.me/">WhatsApp'ta yaz</a>
+	<button id="fbcopy">Metni kopyala</button>
+	<button id="fbclose">Kapat</button>
+</div></div>
+<div id="safe"></div><div id="bad" role="alert"></div>
+<script>
+// Nothing fails in silence: large words on the screen. Nothing is sent anywhere.
+window.bmFail = (t, hard) => { const b = document.getElementById("bad"); if (!(window.bmReady && !hard) && b.style.display !== "block") { b.style.display = "block"; b.textContent = "Kepenk açılamadı.\nBu ekranın resmini bağlantıyı sana gönderen kişiye gönder, sonra sayfayı yenile.\n\n" + t; } console.error(t); };
+addEventListener("error", e => { if (e.target && e.target.src) bmFail("Dosya gelmedi: " + e.target.src.split("/").pop()); else bmFail((e.message || "hata") + " " + (e.filename || "").split("/").pop() + ":" + (e.lineno || 0)); }, true);
+// The engine asks for a service worker of the page. There is none, and with files from another address the question itself is an error.
+if (navigator.serviceWorker) navigator.serviceWorker.getRegistration = () => Promise.resolve(undefined);
+addEventListener("unhandledrejection", e => bmFail(String(e.reason && e.reason.message || e.reason)));
+</script>
+<script>
+// Other games live at the same web address and would share one storage: this game keeps its saves in a drawer of its own.
+const idbOpen = IDBFactory.prototype.open;
+IDBFactory.prototype.open = function (name, ...v) { return idbOpen.call(this, "pasaj:" + name, ...v); };
+</script>
+<script src="pasaj-0.16.0-b3.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const ua = navigator.userAgent;
+const iphone = /iPhone|iPod/.test(ua), android = /Android/.test(ua);
+window.bmTall = false;                     // the app says how it wants to be held
+window.bmInsets = () => { const c = getComputedStyle($("safe")); return [c.paddingLeft, c.paddingTop, c.paddingRight, c.paddingBottom].map(parseFloat).concat(innerWidth).join(","); };
+window.bmHold = tall => { window.bmTall = tall; turn(); };
+function turn() { const up = innerHeight > innerWidth, touch = navigator.maxTouchPoints > 0; $("turn").textContent = window.bmTall ? "Telefonu dik tut" : "Telefonu yan çevir"; $("turn").style.display = touch && !$("land") && up !== window.bmTall ? "flex" : "none"; }
+addEventListener("resize", turn);
+addEventListener("contextmenu", e => e.preventDefault());
+
+// Feedback: a real link the finger touches, because Safari blocks windows a page opens by itself.
+window.bmDevice = () => {
+	const os = iphone ? "iPhone" : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iPad" : android ? "Android" : /Windows/.test(ua) ? "Windows" : /Macintosh/.test(ua) ? "Mac" : "bilgisayar";
+	const br = /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Instagram|FBAN|FBAV/.test(ua) ? "uygulama içi tarayıcı" : /Edg/.test(ua) ? "Edge" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "tarayıcı";
+	return os + " " + br;
+};
+window.bmFeedback = text => {
+	$("fbtext").textContent = text;
+	$("fbwa").href = "https://wa.me/?text=" + encodeURIComponent(text);
+	$("fbcopy").textContent = "Metni kopyala";
+	$("fb").style.display = "flex";
+};
+const fbShut = () => { $("fb").style.display = "none"; $("canvas").focus(); };
+$("fbclose").onclick = fbShut;
+$("fbwa").addEventListener("click", () => setTimeout(fbShut, 300));
+$("fbcopy").onclick = () => {
+	const done = () => { $("fbcopy").textContent = "Kopyalandı"; };
+	const byHand = () => { const r = document.createRange(); r.selectNodeContents($("fbtext")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); if (document.execCommand("copy")) done(); else $("fbcopy").textContent = "Metni seçip kopyala"; };
+	if (navigator.clipboard) navigator.clipboard.writeText($("fbtext").textContent).then(done, byHand); else byHand();
+};
+
+if (android) $("apk").style.display = "block";
+const engine = new Engine(Object.assign({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"pasaj-0.16.0-b3","experimentalVK":true,"fileSizes":{"pasaj-0.16.0-b3.pck":41527644,"pasaj-0.16.0-b3.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, { onExit: c => { if (c) bmFail("Oyun kapandı (" + c + ")", true); } }));
+let last = Date.now();
+$("canvas").addEventListener("webglcontextlost", () => bmFail("Telefon çizimi durdurdu (bellek yetmemiş olabilir).", true));
+setInterval(() => { if (!window.bmReady && Date.now() - last > 25000) $("note").textContent = "İndirme durdu. İnternet bağlantını kontrol et, sayfayı yenile."; }, 5000);
+
+// The game moved from github.io to ajanla.com, and a browser keeps saves per address. The first visit at the new address asks the old page
+// once: ajanla.com -> old page #ask=<word> -> back with #saves=<word>.<files>. What follows # never leaves the browser. The word is made here
+// and kept in this tab, so no stranger's link can put files in. Whatever goes wrong, the game simply starts.
+const OLD = "https://ozioz.github.io/pasaj-telefoncusu-beta/", NEW = "https://ajanla.com/phoneshop";
+const atNew = location.origin === new URL(NEW).origin, plain = location.origin + location.pathname;
+const drawer = () => new Promise((ok, no) => {
+	const r = indexedDB.open("/userfs", 21);           // the engine's own store, made the way the engine makes it
+	r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains("FILE_DATA")) r.result.createObjectStore("FILE_DATA").createIndex("timestamp", "timestamp", { unique: false }); };
+	r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const readAll = db => new Promise((ok, no) => {
+	const out = [], c = db.transaction("FILE_DATA").objectStore("FILE_DATA").openCursor();
+	c.onsuccess = () => { const k = c.result; if (!k) return ok(out); const v = k.value; if (!String(k.key).includes("/shader_cache")) out.push([k.key, +v.timestamp, v.mode, v.contents ? btoa(Array.from(new Uint8Array(v.contents), x => String.fromCharCode(x)).join("")) : null]); k.continue(); };
+	c.onerror = () => no(c.error);
+});
+const writeAll = (db, list) => new Promise((ok, no) => {
+	const t = db.transaction("FILE_DATA", "readwrite"), st = t.objectStore("FILE_DATA");
+	for (const [k, time, mode, c] of list) if (typeof k === "string" && k.startsWith("/userfs/") && !k.includes("..")) st.put(Object.assign({ timestamp: new Date(time), mode: mode }, c === null ? {} : { contents: Uint8Array.from(atob(c), x => x.charCodeAt(0)) }), k);
+	t.oncomplete = () => ok(); t.onerror = () => no(t.error);
+});
+const wait = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("late")), ms))]);
+async function bringSaves() {                          // true = this page is leaving, do not start the game
+	const h = location.hash;
+	if (!atNew) {
+		const w = /^#ask=([0-9a-f]{32})$/.exec(h); if (!w) return false;
+		let data = "";
+		try { const db = await wait(drawer(), 4000), all = await wait(readAll(db), 4000); db.close(); if (all.some(f => f[3] !== null)) data = encodeURIComponent(JSON.stringify(all)); if (data.length > 1500000) data = ""; } catch (e) { console.warn("saves stay here", e); }
+		location.replace(NEW + "#saves=" + w[1] + "." + data); return true;
+	}
+	try {
+		const key = "moved:" + location.pathname.replace(/\/$/, "");
+		const b = /^#saves=([0-9a-f]{32})\.(.*)$/.exec(h);
+		if (h) history.replaceState(null, "", plain);
+		if (localStorage.getItem(key)) return false;
+		const db = await wait(drawer(), 4000);
+		try {
+			if ((await readAll(db)).some(f => f[3] !== null)) { localStorage.setItem(key, "own"); return false; }
+			if (b && b[1] === sessionStorage.getItem(key)) { localStorage.setItem(key, "1"); if (b[2]) await writeAll(db, JSON.parse(decodeURIComponent(b[2]))); return false; }
+			if (sessionStorage.getItem(key)) return false; // asked already and came back without an answer
+		} finally { db.close(); }
+		const word = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, "0")).join("");
+		sessionStorage.setItem(key, word); if (sessionStorage.getItem(key) !== word) return false;
+		location.replace(OLD + "#ask=" + word); return true;
+	} catch (e) { console.warn("saves not brought", e); return false; }
+}
+const missing = Engine.getMissingFeatures({ threads: false }).filter(m => !m.startsWith("Secure Context"));
+if (missing.length) bmFail(missing.join(", "));
+else bringSaves().then(leaving => leaving || engine.startGame({ args: [], onProgress: (c, t) => { last = Date.now(); if (window.bmReady) return; $("note").textContent = ""; if (t > 0) $("go").textContent = c < t ? "İndiriliyor %" + Math.floor(100 * c / t) : "Hazırlanıyor, bekle"; } })
+	.then(() => { window.bmReady = performance.now(); $("go").disabled = false; $("go").textContent = "Aç"; $("note").textContent = ""; if (iphone && !navigator.standalone) $("home").style.display = "block"; }, e => bmFail(String(e.message || e))));
+$("go").onclick = () => {
+	try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); window.bmSpoke = 1; } } catch (e) {} // Safari speaks later only if the first word was asked for by a finger
+	$("land").remove(); $("canvas").focus(); turn(); };
+</script>
+<script>
+try { if (location.hash === "#masa" || sessionStorage.getItem("masa")) {
+	const a = document.createElement("a");
+	a.id = "bmBack"; a.href = "https://ajanla.com/ourtable"; a.textContent = "\u2039 Bizim Masa";
+	a.style.cssText = "position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));z-index:50;font:700 14px system-ui,sans-serif;color:#fff4dc;background:rgba(20,15,30,.8);border-radius:14px;padding:12px;text-decoration:none";
+	document.body.append(a);
+	const look = () => { a.style.display = !!(document.getElementById("land") && document.getElementById("land").offsetWidth) ? "block" : "none"; };
+	look(); setInterval(look, 250);
+} } catch (e) {}
+</script>
+</body>
+</html>
+
